@@ -4,11 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <title>Reading Notes ｜ 读书笔记</title>
-    <meta name="description" content="顺时做事，逆时看书。2026 年的 47 篇个人读书笔记。">
+    <meta name="description" content="顺时做事，逆时看书。从画廊、书架和索引浏览个人读书笔记。">
     <meta name="theme-color" content="#101219">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 36'%3E%3Cpath fill='%239daef6' d='m1 6 9-2 5 27-9 2zM13 4l9-2 5 27-9 2zM34 3l7 3-9 26-7-3z'/%3E%3C/svg%3E">
     <link rel="preload" href="fonts/notoserifsc-spine-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="folio.css?v=spines-3">
+    <link rel="stylesheet" href="shelf.css?v=years-1">
 </head>
 <body>
 <script>document.documentElement.classList.add('js');</script>
@@ -17,6 +18,7 @@
     <a class="wordmark" href="#top" lang="en" aria-label="Reading Notes"><svg viewBox="0 0 42 36" fill="currentColor" width="40" height="36" aria-hidden="true"><path d="m1 6 9-2 5 27-9 2zM13 4l9-2 5 27-9 2zM34 3l7 3-9 26-7-3z"/></svg><span>Reading Notes</span></a>
     <nav aria-label="主导航">
         <a href="#issue" aria-current="location"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4.5" width="10" height="15" rx="1.4"/><path d="M3 7v10M21 7v10"/></svg>画廊</a>
+        <a href="#shelf"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14m4-14v14m4-11v11m3-13 4 13M2 20h20"/></svg>书架</a>
         <a href="#notes"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13"/></svg>索引</a>
     </nav>
     <button class="find" type="button" aria-label="搜索笔记" aria-controls="note-search" aria-keyshortcuts="Control+k Meta+k"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd aria-hidden="true">⌘ K</kbd></button>
@@ -67,6 +69,21 @@
                 </label>
                 <button class="shuffle" type="button" aria-label="随机一本"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h1c7.8 0 7.8 11 15 11h2M17.5 14 21 17.5 17.5 21M3 17.5h1c2.1 0 3.8-1 5.1-2.7M14.3 9.1A6.7 6.7 0 0 1 19 6.5h2M17.5 3 21 6.5 17.5 10"/></svg><span>随机一本</span></button>
             </div>
+        </div>
+    </section>
+    <section id="shelf" class="bookcase" tabindex="-1" aria-label="书架" hidden>
+        <div class="shelf-meta">
+            <h2 class="shelf-period">
+                <span class="shelf-year"></span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true" hidden><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
+                <select id="shelf-filter" aria-label="按读完年份浏览书架" aria-controls="stacks" hidden></select>
+            </h2>
+            <span class="shelf-total" role="status" aria-live="polite"></span>
+        </div>
+        <div id="stacks"></div>
+        <div class="shelf-caption" aria-hidden="true">
+            <span class="shelf-quote">顺时做事，逆时看书</span>
+            <span class="shelf-info"></span>
         </div>
     </section>
     <section id="notes" class="container" aria-labelledby="notes-name" tabindex="-1">
@@ -3470,7 +3487,12 @@
             reel.append(shadow,b);
             const image=item.image=new Image();
             image.alt='';image.draggable=false;
-            if(!binding)image.addEventListener('load',()=>matchCover(b,image),{once:true});
+            if(!binding)image.addEventListener('load',()=>{
+                matchCover(b,image);
+                if(item.shelfLink){
+                    for(const key of ['--paper','--print'])item.shelfLink.style.setProperty(key,b.style.getPropertyValue(key));
+                }
+            },{once:true});
             if(selected===i)image.fetchPriority='high';
             $('.cover',b).append(image);
             b.addEventListener('click',e=>{
@@ -3671,6 +3693,182 @@
             frame=requestAnimationFrame(step);
         }
 
+        // The shelf and index share the books, but have independent year selections.
+        const shelves=$('#shelf'), racks=$('#stacks'), info=$('.shelf-info');
+        const shelfFilter=$('#shelf-filter');
+        const isShelf=()=>document.body.classList.contains('shelving');
+        const chronological=notes.slice().sort((a,b)=>b.date.localeCompare(a.date));
+        const allYears=years.length===1 ? years[0] : years.at(-1)+' – '+years[0];
+        let shelved=chronological, shelfYear='', layoutKey='';
+        if(years.length>1){
+            shelfFilter.add(new Option('全部年份',''));
+            for(const y of years)shelfFilter.add(new Option(y+' 年',y));
+            shelfFilter.hidden=false;
+            $('.shelf-period svg').removeAttribute('hidden');
+            shelves.classList.add('several-years');
+        }
+        function selectShelfYear(value){
+            shelfYear=years.length>1 && years.includes(value) ? value : '';
+            shelfFilter.value=shelfYear;
+            shelved=shelfYear ? chronological.filter(item=>item.year===shelfYear) : chronological;
+            $('.shelf-year').textContent=shelfYear||allYears;
+            $('.shelf-total').textContent=shelved.length+' 本';
+        }
+        function shelfAddress(){return shelfYear?'#shelf?year='+shelfYear:'#shelf'}
+        shelfFilter.addEventListener('change',()=>{
+            selectShelfYear(shelfFilter.value);
+            history.replaceState(history.state,'',shelfAddress());
+            arrangeShelf();
+            window.scrollTo(0,0);
+        });
+        selectShelfYear('');
+
+        function bindingLink(item,i) {
+            const a = document.createElement('a');
+            a.href = item.card.hash;
+            a.dataset.open = a.dataset.book = item.card.dataset.id;
+            a.setAttribute('aria-haspopup','dialog');
+            a.setAttribute('aria-label','阅读《'+item.label+'》的笔记，'+item.date);
+            a.className = 'bound s'+(i%4)+(item.book.classList.contains('banded')?' banded':'');
+            for(const key of ['--paper','--print','--size','--stamp','--edge-at','--band']){
+                const v=item.book.style.getPropertyValue(key);
+                if(v) a.style.setProperty(key,v);
+            }
+            const spine = item.spine.cloneNode(true);
+            $('.inside',spine)?.remove();
+            $('.art',spine).style.backgroundImage='url("'+item.url+'")';
+            a.append(spine);
+            if(!bindingById[a.dataset.book]&&!item.image.hasAttribute('src')){
+                item.art.style.backgroundImage=$('.art',spine).style.backgroundImage;
+                item.image.src=item.url;
+            }
+            function describe(){
+                info.textContent = item.label+'　'+item.author+'　'+item.date.replaceAll('-','.');
+                shelves.classList.add('picking');
+            }
+            function clearInfo(){
+                if(!a.matches(':focus-visible,:hover')) shelves.classList.remove('picking');
+            }
+            a.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch') describe()});
+            a.addEventListener('pointerleave',clearInfo);
+            a.addEventListener('focus',()=>{ if(a.matches(':focus-visible')) describe() });
+            a.addEventListener('blur',()=>{ if(!a.matches(':hover')) shelves.classList.remove('picking') });
+            return a;
+        }
+        const makePart=(parent,style)=>{
+            const el=document.createElement('div');
+            el.className=style;parent.append(el);return el;
+        };
+        // Fill from left to right. Borrow only from the penultimate tier so
+        // adding one more book cannot leave an isolated spine at the bottom.
+        function tierSizes(count,capacity){
+            const sizes=[];
+            for(let left=count;left>0;left-=capacity)sizes.push(Math.min(capacity,left));
+            if(sizes.length>1){
+                const minimum=Math.min(7,Math.ceil(capacity/2));
+                const borrow=Math.max(0,minimum-sizes.at(-1));
+                sizes[sizes.length-2]-=borrow;
+                sizes[sizes.length-1]+=borrow;
+            }
+            return sizes;
+        }
+        function arrangeShelf(){
+            if(!isShelf()||shelves.hidden||!racks.clientWidth||!shelved.length)return;
+            const width=racks.clientWidth, compact=width<690;
+            const key=[width,compact?0:innerHeight,shelfYear].join('/');
+            if(layoutKey===key)return;
+            layoutKey=key;
+            const focused=shelves.contains(document.activeElement) ? document.activeElement : null;
+            if(!notes[0].shelfLink)notes.forEach((item,i)=>{item.shelfLink=bindingLink(item,i)});
+            const capacity=compact ? Math.max(5,Math.floor((width-10)/42)) : Math.min(24,Math.floor(width/42));
+            const sizes=tierSizes(shelved.length,capacity);
+            const body=document.createDocumentFragment();
+            const gutters=Math.max(24,Math.min(60,innerHeight*.04))+Math.max(44,Math.min(76,innerHeight*.06));
+            const room=innerHeight-$('.mast').offsetHeight-$('.shelf-meta').offsetHeight-80-gutters;
+            const padding=compact?5:Math.min(24,width*.016);
+            const available=width-2*padding, step=available/capacity;
+            // Size against two full tiers, even if a new year has only one entry.
+            const unit=(width-16)/capacity;
+            const height=compact ? Math.round(Math.max(192,Math.min(232,unit*4.64))) :
+                Math.floor(Math.max(209,Math.min(318,unit*5.96,room/2-10)));
+            racks.style.setProperty('--height-rack',height+'px');
+            const markYears=years.length>1&&!shelfYear;
+            let at=0;
+            for(const [lineNo,len] of sizes.entries()){
+                const rack=makePart(body,'rail');
+                const bed=makePart(rack,'rack-bed');
+                const last=lineNo===sizes.length-1;
+                const pileSize=compact?4:len>=16?6:5;
+                // A change of year always starts on an upright spine.
+                const horizontal=last&&len>=7&&shelved[at+len-pileSize-1].year===shelved[at+len-1].year ? pileSize : 0;
+                const standing=len-horizontal;
+                const tilt=!compact&&standing>=3&&!horizontal&&(!last?lineNo%2===0:len<capacity-1);
+                const tiltGap=tilt?height*.17:0;
+                const gapToPile=horizontal?Math.min(16,step*.27):0;
+                const target=len>=capacity-1&&len>=7?available:step*len;
+                const stackWidth=horizontal?Math.min(height*1.09,step*horizontal*1.11,target-gapToPile-standing*step*.88):0;
+                const free=Math.min(target-stackWidth-gapToPile-tiltGap,standing*step*1.10);
+                const cluster=makePart(bed,'cluster');
+                const span=free+tiltGap+stackWidth+gapToPile;
+                bed.style.paddingInline=padding+'px';
+                cluster.style.width=span+'px';
+                if(sizes.length===1&&span<available*.90){
+                    rack.style.width=Math.min(width,Math.max(height*1.05,span+padding*2+step))+'px';
+                    rack.classList.add('short-tier');
+                }
+                const ratios=Array.from({length:standing},(_,j)=>compact?1:1+.085*Math.sin((j+at+5)*1.9)+.052*Math.cos((j+at)*1.1));
+                const sum=ratios.reduce((a,b)=>a+b,0);
+                const heights=[.98,.918,.968,.864,.925,.988,.974,.874,.894,.966,.92,.985,.956,.89,.952,.915,.991,.922,.97,.93,.887,.977,.936,.988];
+                for(let j=0;j<standing;j++){
+                    const idx=at+j,item=shelved[idx],a=item.shelfLink;
+                    a.classList.remove('laid','lean');
+                    a.style.removeProperty('--offset');
+                    a.style.removeProperty('--angle');
+                    if(markYears && item.year!==shelved[idx-1]?.year)a.dataset.start=item.year;
+                    else delete a.dataset.start;
+                    const h=Math.round(height*heights[idx%heights.length]);
+                    a.style.setProperty('--tall',h+'px');
+                    a.style.setProperty('--wide',free*ratios[j]/sum+'px');
+                    if(tilt&&j===standing-1){
+                        a.classList.add('lean');
+                        a.style.setProperty('--offset',tiltGap+'px');
+                        a.style.setProperty('--angle',(-Math.asin((tiltGap+.9)/h)*180/Math.PI)+'deg');
+                    }
+                    cluster.append(a);
+                }
+                if(horizontal){
+                    const pile=makePart(cluster,'pile');
+                    pile.style.width=stackWidth+'px';
+                    pile.style.marginLeft=gapToPile+'px';
+                    const high=compact?Math.max(44,height*.84/horizontal):height*.86/horizontal;
+                    for(let j=0;j<horizontal;j++){
+                        const a=shelved[at+standing+j].shelfLink;
+                        a.classList.remove('lean');a.classList.add('laid');
+                        delete a.dataset.start;
+                        a.style.removeProperty('--offset');a.style.removeProperty('--angle');
+                        const length=stackWidth*[.91,.966,.99,.90,.965,1][j];
+                        a.style.setProperty('--wide',length+'px');
+                        a.style.setProperty('--tall',(compact?high:high*(.92+.16*(j%2)))+'px');
+                        a.style.setProperty('--lift',((j%3)-1)*2+'px');
+                        a.style.setProperty('--jacket',length+'px');
+                        pile.append(a);
+                    }
+                }
+                makePart(rack,'ledge');
+                at+=len;
+            }
+            racks.replaceChildren(body);
+            shelves.classList.remove('picking');
+            if(focused?.isConnected&&focused!==document.activeElement)focused.focus({preventScroll:true});
+        }
+        let resizeShelfFrame=0;
+        const syncSize=()=>{
+            cancelAnimationFrame(resizeShelfFrame);
+            resizeShelfFrame=requestAnimationFrame(arrangeShelf);
+        };
+        new ResizeObserver(syncSize).observe(racks);
+        window.addEventListener('resize',syncSize);
+
         const tempo=$('#tempo');
         const timings={slow:[2510,990],quick:[420,810],fast:[210,570]};
         let [dwell,glide]=timings[tempo.value];
@@ -3699,14 +3897,14 @@
         function schedule() {
             clearTimeout(timer);
             countdown?.cancel();
-            const run=playing&&!isIndex()&&!active&&!document.hidden&&!gesture;
+            const run=playing&&!isIndex()&&!isShelf()&&!active&&!document.hidden&&!gesture;
             gallery.classList.toggle('cycling',run);
             caption.setAttribute('aria-live',run?'off':'polite');
             playback.dataset.playing=playing;
             playback.title=playing?'暂停自动轮播':'开启自动轮播';
             playback.setAttribute('aria-label',playback.title);
-            if(drifting || (settling && (isIndex() || active || document.hidden))) {
-                focusBook(selected,!gesture&&!active&&!isIndex()&&!document.hidden,false);
+            if(drifting || (settling && (isIndex() || isShelf() || active || document.hidden))) {
+                focusBook(selected,!gesture&&!active&&!isIndex()&&!isShelf()&&!document.hidden,false);
             }
             if (!run) return;
             const hold=openingHold ? Math.max(2000,dwell) : dwell;
@@ -3829,7 +4027,10 @@
         function restore(fragment) {
             const [section,params] = fragment.split('?');
             const query = new URLSearchParams(params || '');
-            if (section === '#notes') {
+            if (section === '#shelf') {
+                selectShelfYear(query.get('year'));
+                view(false,true);
+            } else if (section === '#notes') {
                 input.value = query.get('q') || '';
                 // Previously shared links encoded both fields as month=YYYY-MM.
                 const period = query.get('month') || '';
@@ -3845,20 +4046,24 @@
                 focusBook(record ? notes.indexOf(record) : first,false,false);
             }
         }
-        function view(list) {
+        function view(list,wall=false) {
+            const here=wall?'#shelf':list?'#notes':'#issue';
             document.body.classList.toggle('index',list);
-            nav.forEach((a,i) => {
-                if (Boolean(i) === list) a.setAttribute('aria-current','page');
+            document.body.classList.toggle('shelving',wall);
+            shelves.hidden=!wall;
+            nav.forEach(a => {
+                if (a.hash===here) a.setAttribute('aria-current','page');
                 else a.removeAttribute('aria-current');
             });
-            if (!list) resize();
+            if (wall) arrangeShelf();
+            else if (!list) resize();
             schedule();
         }
         function visit(hash) {
-            const list = hash === '#notes';
-            const target = address(list);
-            if (location.hash !== target) history.pushState(null,'',target);
-            view(list);
+            const list=hash==='#notes', wall=hash==='#shelf';
+            const target=wall ? shelfAddress() : address(list);
+            if(location.hash!==target)history.pushState(null,'',target);
+            view(list,wall);
             window.scrollTo(0,0);
         }
         function find() {
@@ -3875,7 +4080,7 @@
         $('.back').addEventListener('click',e => {
             e.preventDefault();
             window.scrollTo(0,0);
-            nav[1].focus({preventScroll:true});
+            nav[2].focus({preventScroll:true});
         });
         document.addEventListener('keydown',e => {
             if (active || e.isComposing || e.altKey) return;
@@ -3883,7 +4088,7 @@
                 if (e.key.toLowerCase()==='k') { e.preventDefault(); find(); }
                 return;
             }
-            if (isIndex() || e.target === range || e.target === tempo) return;
+            if (isIndex() || isShelf() || e.target === range || e.target === tempo) return;
             if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                 e.preventDefault();
                 pause();
@@ -3972,6 +4177,9 @@
                 const y = originY;
                 originY = null;
                 restoreFrame = requestAnimationFrame(() => {
+
+                    // History traversal may move focus to the shelf section after popstate.
+                    if (!active && isShelf() && returnTo?.isConnected) returnTo.focus({preventScroll:true});
                     if (!active) window.scrollTo({top:y, behavior:'instant'});
                 });
             }
@@ -3997,10 +4205,12 @@
             if (note && note !== active) {
                 if (!returnTo || !history.state?.readerVisit) returnTo = note.card;
                 originY = history.state?.fromY ?? null;
-                if (history.state?.index && history.state.fromHash) restore(history.state.fromHash);
-                sequence = history.state?.index && matches.includes(note) ? matches : notes;
-                if (history.state?.index) view(true);
-                else focusBook(notes.indexOf(note),false,false);
+                const state=history.state;
+                if ((state?.index || state?.shelf) && state.fromHash) restore(state.fromHash);
+                sequence = state?.index && matches.includes(note) ? matches :
+                    state?.shelf && shelved.includes(note) ? shelved : notes;
+                if(state?.shelf) returnTo=note.shelfLink;
+                else if(!state?.index) focusBook(notes.indexOf(note),false,false);
                 show(note);
             } else if (!note) {
                 restore(location.hash);
@@ -4014,10 +4224,10 @@
                 const note = byHash.get(trigger.hash);
                 if (!note) return;
                 event.preventDefault();
-                sequence = trigger.classList.contains('read-lead') ? notes : matches;
+                sequence = isIndex() ? matches : isShelf() ? shelved : notes;
                 returnTo = trigger;
                 originY = window.scrollY;
-                history.pushState({readerVisit:true,fromY:originY,index:isIndex(),fromHash:location.hash},'',trigger.hash);
+                history.pushState({readerVisit:true,fromY:originY,index:isIndex(),shelf:isShelf(),fromHash:location.hash},'',trigger.hash);
                 show(note);
             } else if (active) {
                 const step = event.target.closest('[data-step]');

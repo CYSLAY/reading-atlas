@@ -7,7 +7,7 @@
     <meta name="description" content="顺时做事，逆时看书。2026 年的 47 篇个人读书笔记。">
     <meta name="theme-color" content="#101219">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 36'%3E%3Cpath fill='%239daef6' d='m1 6 9-2 5 27-9 2zM13 4l9-2 5 27-9 2zM34 3l7 3-9 26-7-3z'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="folio.css">
+    <link rel="stylesheet" href="folio.css?v=atlas-2">
 </head>
 <body>
 <script>document.documentElement.classList.add('js');</script>
@@ -47,7 +47,17 @@
                 </div>
                 <span class="total num" aria-hidden="true"></span>
             </div>
-            <button class="shuffle" type="button" aria-label="随机一本"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h1c7.8 0 7.8 11 15 11h2M17.5 14 21 17.5 17.5 21M3 17.5h1c2.1 0 3.8-1 5.1-2.7M14.3 9.1A6.7 6.7 0 0 1 19 6.5h2M17.5 3 21 6.5 17.5 10"/></svg><span>随机一本</span></button>
+            <div class="playback">
+                <button type="button" id="autoplay" aria-label="暂停自动轮播" aria-controls="lead-title">
+                    <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                        <circle cx="16" cy="16" r="13.5" stroke="currentColor" opacity=".32"/>
+                        <circle class="elapsed" cx="16" cy="16" r="13.5" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 16 16)"/>
+                        <path class="pause" d="M13.5 12v8m5-8v8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                        <path class="play" d="M13 11.7q0-1 1-.45l7 4.1q1 .65 0 1.3l-7 4.1q-1 .55-1-.45Z" fill="currentColor"/>
+                    </svg>
+                </button>
+                <button class="shuffle" type="button" aria-label="随机一本"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h1c7.8 0 7.8 11 15 11h2M17.5 14 21 17.5 17.5 21M3 17.5h1c2.1 0 3.8-1 5.1-2.7M14.3 9.1A6.7 6.7 0 0 1 19 6.5h2M17.5 3 21 6.5 17.5 10"/></svg><span>随机一本</span></button>
+            </div>
         </div>
     </section>
     <section id="notes" class="container" aria-labelledby="notes-name" tabindex="-1">
@@ -385,7 +395,7 @@
                 <div class="book-meta">[德] 埃克哈特·托利（Eckhart Tolle）著 / 曹植 译 / 中信出版集团</div>
                 <div class="excerpt">这本身就像用说明书教人游泳——悖论。</div>
                 <div class="book-summary" hidden>核心方法&quot;观察思考者&quot;——只观察不分析——意外好用。时间焦虑的答案找到了：不是时间不够，是小我对未来的恐惧。看鱼时的安静原来就叫&quot;临在&quot;。后半段超出能接受的范围，但一本书拿到最有用的那部分就够了。</div>
-                <img class="book-cover" loading="lazy" width="800" height="800" src="images/dangxia_cover_20260818.webp" alt="">
+                <img class="book-cover" loading="lazy" width="596" height="800" src="images/dangxia_cover_20260818.webp" alt="">
                 <div class="book-tags" hidden><span class="tag">#灵修</span><span class="tag">#开悟</span><span class="tag">#临在</span><span class="tag">#时间焦虑</span></div>
             </a>
             <a class="book-card" data-id="zhaimen" data-open="zhaimen" href="#modal-zhaimen" aria-haspopup="dialog" aria-labelledby="name-zhaimen">
@@ -3246,6 +3256,10 @@
         let restoreFrame = 0;
 
         const reel = $('.reel');
+        const gallery = $('.gallery');
+        const playback = $('#autoplay');
+        const elapsed = $('.elapsed', playback);
+        const light = $('.light');
         const caption = $('.caption');
         const read = $('.read-lead');
         const range = $('#position');
@@ -3288,6 +3302,11 @@
         let gesture;
         let wheelBuffer = 0;
         let wheelTimer;
+        const dwell = 8000;
+        const glide = 1600;
+        let playing = !reduce.matches;
+        let timer, countdown, drifting = false;
+        gallery.style.setProperty('--dwell',dwell+'ms');
         range.max = n;
         $('.total').textContent = n;
         $('.book-count').textContent = n;
@@ -3306,9 +3325,13 @@
             book.tabIndex = -1;
             book.type = 'button';
             book.className = 'jacket';
+            book.style.aspectRatio = item.ratio;
             book.hidden = true;
             book.setAttribute('aria-label',label);
+            item.leaves = book.appendChild(document.createElement('span'));
+            item.leaves.className = 'leaves';
             item.image = book.appendChild(new Image());
+            book.appendChild(document.createElement('span')).className = 'rim';
             item.image.width = source.getAttribute('width');
             item.image.height = source.getAttribute('height');
             item.image.draggable = false;
@@ -3324,10 +3347,10 @@
         const steps = [
           // scale, tilt, brightness, baseline
             [1,    0, 1,    0],
-            [.836,30, .82, .018],
-            [.724,39, .65, .032],
-            [.64, 45, .47, .040],
-            [.58, 49, .30, .046],
+            [.852,34, .80, .014],
+            [.735,43, .62, .026],
+            [.65, 48, .44, .036],
+            [.59, 51, .28, .045],
             [.53, 51, .14, .052],
             [.50, 54, 0,   .055]
         ];
@@ -3354,26 +3377,48 @@
                 // Project each half cover to place a consistent gutter between adjacent edges.
                 const w = ratio * scale / 2;
                 const depth = w*Math.sin(rad)/2.65, width = w*Math.cos(rad);
-                near.push({book,offset,dist,scale,tilt,opacity,y,left:width/(1-depth),right:width/(1+depth)});
+                near.push({book,leaves:item.leaves,offset,dist,scale,tilt,opacity,y,left:width/(1-depth),right:width/(1+depth)});
             }
             near.sort((a,b)=>a.offset-b.offset);
             let edge = 0;
             for (const item of near) {
-                const gap = (small ? .052 : .078) / Math.max(1,Math.abs(item.offset-.5)+.5);
+                const gap = (small ? .034 : .048) / Math.max(1,Math.abs(item.offset-.5)+.5);
                 item.x = edge + gap + item.left;
                 edge = item.x + item.right;
                 if (item.dist<1) anchor += item.x*(1-item.dist);
             }
-            for (const {book,x,scale,tilt,dist,opacity,y} of near) {
+            for (const {book,leaves,x,scale,tilt,dist,opacity,y} of near) {
                 book.style.transform = 'translate3d('+((x-anchor)*h)+'px,'+(h*y)+'px,0) perspective('+(h*2.65)+'px) rotateY('+tilt+'deg) scale('+scale+')';
                 book.style.zIndex = Math.round(70-10*dist);
                 book.style.setProperty('--dim',1-opacity);
                 book.style.opacity = dist>4 ? Math.min(1,(6-dist)*.5) : 1;
+                leaves.classList.toggle('spine',tilt>0);
+                leaves.style.transform = 'translate3d('+(-Math.min(10,h*.024)*Math.tan(tilt*Math.PI/180))+'px,2px,0)';
             }
         }
 
-        function focusBook(to, animate = true, sync = true) {
-            cancelAnimationFrame(frame);
+        // The outgoing wash stays visible until its replacement has decoded.
+        function illuminate(url) {
+            const from = light.firstElementChild;
+            if (from.getAttribute('src') === url) return;
+            if (!from.hasAttribute('src') || reduce.matches) {
+                from.src = url;
+                return;
+            }
+            const next = new Image();
+            next.alt = '';
+            next.src = url;
+            light.replaceChildren(next,from);
+            const fade = () => {
+                if (light.firstElementChild !== next) return;
+                const transition = from.animate([{opacity:1},{opacity:0}],
+                    {duration:drifting ? glide/2 : 280,easing:'ease-out',fill:'forwards'});
+                transition.onfinish = () => from.remove();
+            };
+            if (next.complete) fade();
+            else next.addEventListener('load',fade,{once:true});
+        }
+        function selectBook(to, sync) {
             selected = wrap(to);
             if (sync) remember(false);
             const item = notes[selected];
@@ -3387,7 +3432,7 @@
             $('.byline time').textContent = date.replaceAll('-','.');
             $('.byline time').dateTime = date;
             $('.line').textContent = excerpt;
-            $('.light img').src = url;
+            illuminate(url);
             range.value = selected+1;
             range.setAttribute('aria-valuetext',(selected+1)+' / '+n+'，'+label);
             $('.number').textContent = String(selected+1).padStart(2,'0');
@@ -3395,6 +3440,13 @@
                 entry.tick.classList.toggle('on',i === selected);
                 entry.book.setAttribute('aria-hidden',String(i !== selected));
             }
+        }
+        function focusBook(to, animate = true, sync = true) {
+            cancelAnimationFrame(frame);
+            drifting = false;
+            caption.style.opacity = '';
+            caption.getAnimations().forEach(a => a.cancel());
+            selectBook(to,sync);
             let distance = delta(selected-position);
             if (!animate || reduce.matches || Math.abs(distance)<.01) {
                 position = selected;
@@ -3403,32 +3455,93 @@
             }
             if (Math.abs(distance) > 3) distance = Math.sign(distance)*1.65;
             const start = performance.now();
-            caption.getAnimations().forEach(a => a.cancel());
-            caption.animate([{opacity:.38,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+            caption.animate([{opacity:.38,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.16,1,.3,1)'});
             function move(time) {
-                const progress = Math.max(0,Math.min(1,(time-start)/310));
+                const progress = Math.max(0,Math.min(1,(time-start)/280));
                 position = selected-distance*Math.pow(1-progress,3.6);
                 paint();
                 if (progress<1) frame=requestAnimationFrame(move);
             }
             frame=requestAnimationFrame(move);
         }
+
+        // Keep the random homepage reloadable. A shared book URL follows the selection.
+        function advance() {
+            if (!gallery.classList.contains('cycling')) return;
+            const start = performance.now(), from = selected, to = wrap(from+1);
+            drifting = true;
+            function step(time) {
+                const t = reduce.matches ? 1 : Math.max(0,Math.min(1,(time-start)/glide));
+                position = from + (1-Math.cos(Math.PI*t))/2;
+                caption.style.opacity = Math.min(1,Math.abs(t-.5)*5);
+                if (t>=.5 && selected!==to) {
+                    if (!location.hash) history.replaceState({...history.state,opening:notes[to].card.hash},'');
+                    selectBook(to,!!location.hash);
+                }
+                if (t===1) position = selected;
+                paint();
+                if (t<1) frame = requestAnimationFrame(step);
+                else {
+                    drifting = false;
+                    caption.style.opacity = '';
+                    schedule();
+                }
+            }
+            frame = requestAnimationFrame(step);
+        }
+        function schedule() {
+            clearTimeout(timer);
+            countdown?.cancel();
+            const run = playing && !isIndex() && !active && !document.hidden && !gesture;
+            gallery.classList.toggle('cycling',run);
+            caption.setAttribute('aria-live',run ? 'off' : 'polite');
+            playback.dataset.playing = playing;
+            playback.title = playing ? '暂停自动轮播' : '开启自动轮播';
+            playback.setAttribute('aria-label',playback.title);
+            if (!run) {
+                if (drifting) focusBook(selected,!active && !isIndex() && !document.hidden,false);
+                return;
+            }
+            if (!reduce.matches) countdown = elapsed.animate(
+                [{strokeDashoffset:1},{strokeDashoffset:0}],{duration:dwell,easing:'linear',fill:'forwards'});
+            timer = setTimeout(advance,dwell);
+        }
+        function pause() {
+            if (!playing) return;
+            playing = false;
+            schedule();
+        }
+        playback.addEventListener('click',() => {
+            playing = !playing;
+            schedule();
+        });
+        // Manual browsing takes priority. Only the play control restarts it.
+        gallery.addEventListener('pointerdown',e => {
+            if (e.isPrimary && e.button===0 && e.target.closest('.reel,.controls,.shuffle,.scrub')) pause();
+        },true);
+        gallery.addEventListener('focusin',e => {
+            if (!playback.contains(e.target) && e.target.matches(':focus-visible')) pause();
+        });
+        document.addEventListener('visibilitychange',schedule);
+        reduce.addEventListener('change',() => { if (reduce.matches) pause(); });
         function resize() {
             coverHeight = reel.clientHeight;
             paint();
         }
-        $('.gallery').hidden = false;
+        gallery.hidden = false;
         coverHeight = reel.clientHeight;
         new ResizeObserver(resize).observe(reel);
         focusBook(selected,false,false);
-        $('#prev-book').onclick = () => focusBook(selected-1);
-        $('#next-book').onclick = () => focusBook(selected+1);
-        $('.shuffle').onclick = () => focusBook(randomBook(selected));
-        range.addEventListener('input', () => focusBook(Number(range.value)-1,false,false));
+        $('#prev-book').onclick = e => { pause(); focusBook(selected-1,!!e.detail); };
+        $('#next-book').onclick = e => { pause(); focusBook(selected+1,!!e.detail); };
+        $('.shuffle').onclick = e => { pause(); focusBook(randomBook(selected),!!e.detail); };
+        range.addEventListener('input', () => { pause(); focusBook(Number(range.value)-1,false,false); });
         range.addEventListener('change', () => remember(false));
 
         reel.addEventListener('pointerdown', e => {
             if (!e.isPrimary || e.button !== 0) return;
+            // A swipe can catch the covers mid-glide without jumping to a new origin.
+            cancelAnimationFrame(frame);
             gesture = {x:e.clientX, y:e.clientY, id:e.pointerId, pos:position, dragging:false};
         });
         reel.addEventListener('pointermove', e => {
@@ -3450,7 +3563,10 @@
             if (gesture?.id !== e.pointerId) return;
             const g = gesture;
             gesture = null;
-            if (!g.dragging) return;
+            if (!g.dragging) {
+                if (Math.abs(delta(position-selected))>.001) focusBook(selected,true,false);
+                return;
+            }
             reel.classList.remove('dragging');
             const d = position - g.pos;
             const steps = Math.abs(d) > .16 ? Math.sign(d)*Math.max(1,Math.round(Math.abs(d))) : 0;
@@ -3465,6 +3581,7 @@
             if (!Number.isFinite(wheelBuffer)) return;
             wheelBuffer += e.deltaX;
             if (Math.abs(wheelBuffer)>28) {
+                pause();
                 focusBook(selected + Math.sign(wheelBuffer));
                 wheelBuffer = NaN;
             }
@@ -3512,6 +3629,7 @@
                 else a.removeAttribute('aria-current');
             });
             if (!list) resize();
+            schedule();
         }
         function visit(hash) {
             const list = hash === '#notes';
@@ -3545,7 +3663,8 @@
             if (isIndex() || e.target === range) return;
             if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                 e.preventDefault();
-                focusBook(selected+(e.key === 'ArrowLeft' ? -1 : 1));
+                pause();
+                focusBook(selected+(e.key === 'ArrowLeft' ? -1 : 1),false);
             } else if(e.key === 'Enter' && e.target === document.body) read.click();
         });
 
@@ -3597,6 +3716,7 @@
             cancelAnimationFrame(restoreFrame);
             if (active) active.page.classList.remove('active');
             active = note;
+            schedule();
             const i = sequence.indexOf(note);
             const {page, content} = note;
             document.title = note.label + ' ｜ ' + siteTitle;
@@ -3619,6 +3739,7 @@
             if (!active) return;
             active.page.classList.remove('active');
             active = null;
+            schedule();
             document.title = siteTitle;
             document.documentElement.classList.remove('reading-open');
             behind.forEach(el => {el.inert = false});

@@ -1,12 +1,3 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dusk (deal 2/3, seed international-digital-reading-collection-42d1·581876ef·2026-12-30·r0) · redesign: full
- * nav: centered view switch · signature: real covers on a hand-controlled arc above a first-person line · states: gallery, index, filtered, empty, reader, keyboard and touch · dusk: slate canvas, lit glass switch, periwinkle locator, Wix Madefor
- * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V4 · weakest: R, kept the thumb controls in one cluster and used a single sentence for each of the 47 selections. */
-/* Hallmark · copy: verbatim · original Chinese reading notes, including all punctuation. */
-/* Hallmark · dropped wind.webp · the cover gallery replaces the illustrated opening on request. */
-/* Hallmark · dismissed 29 · Dusk calls for one smoked surface with a lit upper edge. The view switch is the only translucent panel. */
-/* Hallmark · answered F1 · The Founder's Playbook is a book title in the archive. Direct quotations are kept as written. */
-/* Hallmark · answered F2 · Ellipses are part of the original notes. */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -49,27 +40,55 @@ kbd{font:500 var(--text-xs)/1.5 var(--font-body);color:var(--color-muted);paddin
 .scene{align-self:center;position:relative;padding-block:var(--space-lg)}
 .reel{width:100%;height:var(--height);position:relative;display:grid;place-items:center;grid-template:100% / 100%;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab}
 .arc{padding-block:72px;margin-block:-72px;mask-image:linear-gradient(90deg,transparent,var(--color-paper) 17%,var(--color-paper) 83%,transparent)}
-.jacket{grid-area:1/1;position:relative;isolation:isolate;height:100%;width:auto;justify-self:center;min-width:0;display:block;backface-visibility:hidden;box-shadow:0 3px 5px #04050a55,0 12px 22px -6px #06070e96,0 34px 40px -22px var(--reader-shade);border-radius:2px 5px 5px 2px;transition:none;user-select:none;-webkit-touch-callout:none}
-.jacket>*{pointer-events:none;border-radius:inherit}
-.jacket img{height:100%;width:100%;max-width:none}
-/* The square scan includes the white scanner bed. Frame only the printed area. */
-:is(.jacket,.book-card,.modal-header) img[src$="dangxia_cover_20260818.webp"]{aspect-ratio:596/800;object-fit:cover;object-position:center}
-.book-card[data-id="dangxia"] .book-cover{width:100%;height:auto}
-.leaves{position:absolute;inset:1px 0 0;z-index:-1;background:linear-gradient(0deg,#29272a,transparent 2%,transparent 95%,#18182055),repeating-linear-gradient(90deg,#ada79d 0 1px,#ddd8cd 1px 2px);box-shadow:inset 0 -2px #18181a,0 2px 3px #02030955}
-.leaves.spine{background:linear-gradient(90deg,#121219,#55545a 4px,#29292c 7px);box-shadow:inset 0 -2px #16171a,0 2px 3px #02030955}
-.jacket:after,.jacket:before{content:"";display:block;position:absolute;inset:0;pointer-events:none;border-radius:inherit}
-.jacket:before{background:linear-gradient(90deg,#06071077,transparent .7%,#ffffff4d 1.3%,#fff1 2.5%,#15111a30 3.5%,#0005 4.1%,#ffffff50 4.65%,transparent 6.6%),linear-gradient(118deg,#fff1,transparent 34%,transparent 80%,#0001);box-shadow:inset 0 1px 1px #ffffff65,inset -1px -1px 1px #10111f35}
-.jacket:after{background:var(--color-shade);opacity:var(--dim)}
-.rim{position:absolute;inset:0;overflow:hidden;padding:1.5px;opacity:0;transition:opacity var(--dur-long) ease;
-  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
-  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude}
-.rim:before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 14deg,transparent 7%,#fff5 13%,#fff 16%,#fff2 21%,transparent 32%,transparent 62%,#fff8 69%,transparent 80%);animation:rim-turn var(--dwell) linear infinite}
-@keyframes rim-turn{to{transform:rotate(1turn)}}
-@supports (mask-composite:exclude) or (-webkit-mask-composite:xor){
-  .cycling .jacket[aria-hidden=false] .rim{opacity:.86}
+.book-card[data-id=dangxia] .book-cover,#modal-dangxia .modal-cover{aspect-ratio:596/800;object-fit:cover;object-position:center;width:100%;height:auto}
+.volume{position:absolute;left:50%;top:51%;height:var(--height);transform-style:preserve-3d;transform-origin:0 50%;will-change:transform;cursor:pointer}.volume>*{pointer-events:none;position:absolute;inset:0;backface-visibility:hidden;border-radius:.018em;box-shadow:inset 0 0 0 .0025em #261b1255,inset .003em .003em .005em #fff6,inset -.005em -.006em .01em #120b0155,0 .004em .005em #35220a40}
+.cover{background-size:cover;background-position:center}.cover:before,.spine:before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:2;background:linear-gradient(90deg,#180d0638,transparent 2%,#fff4 3.5%,#0002 5%,transparent 7%),linear-gradient(130deg,#fff1,transparent 35%,#2b14080d)}
+.spine{width:var(--thick);transform-origin:100% 50%;transform:translateX(-100%) rotateY(-90deg);background:var(--paper);color:var(--print);display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.spine:before{background:linear-gradient(90deg,#160c0566,#fff2 7%,transparent 15%,transparent 78%,#1a110923 91%,#fff2 96%,#100b0644);box-shadow:inset 0 0 0 .004em #fbedd03b,inset 0 0 .014em #19130960}
+.art{height:27%;width:100%;background-size:cover;background-position:center 32%}
+.spine strong{display:flex;align-items:center;justify-content:center;flex:1;writing-mode:vertical-rl;font:700 var(--size)/1 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.06em;white-space:nowrap}
+.spine i{font:600 .022em/1.1 Georgia;letter-spacing:.1em;border:1px solid;padding:.22em .4em;margin:0 0 1.2em}
+.spine:after,.cover:after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:3;background-size:100% 100%;box-shadow:inset 0 0 .021em #4c2c1555,inset 0 0 0 .002em #edd7aa80}
+.cover:after{box-shadow:inset 0 0 .031em #58370d50,inset 0 0 0 .002em #edd7aa80}
+/* Keep the print temperature continuous across the hinge. */
+.cover,.spine{filter:saturate(.8) sepia(.16) contrast(.94)}
+.cover:before{background:linear-gradient(90deg,#190c025e,#fff1 1.5%,#4a290f40 3.8%,#fff4 4.3%,transparent 5.5%),linear-gradient(130deg,#ecce8f10,transparent 45%,#70431512)}
+.spine{isolation:isolate;background:linear-gradient(var(--paper) var(--edge-at,100%),var(--band,var(--paper)) 0)}
+.banded .spine strong{position:absolute;inset:25% 0 calc(101% - var(--edge-at))}
+.banded .spine i{margin-top:auto}
+[data-book=bornacrime] .spine{background:linear-gradient(var(--paper) 73.5%,#faf9f3 73.5% var(--edge-at),var(--band) 0)}
+.spine .art{opacity:.92;mask-image:linear-gradient(#000 59%,transparent)}
+.spine i{color:var(--stamp,var(--print));opacity:.94}
+[data-book=summerokay] .spine{background:linear-gradient(#acdbf1,#61b6d2 35%,#45b1b4 68%,#1a9c8d)}
+[data-book=guohuadetails] .spine{background:linear-gradient(#fbfcae 24%,#dad970 67%,#89c578)}
+[data-book=readatree] .spine{background:linear-gradient(#90a3cc 15%,#e6a46c 30% 62%,#b1b976 78%)}
+[data-book=talksomeone] .spine{background:linear-gradient(#9ad4f3 26%,#d4e7f9 72%)}
+[data-book=yuhua] .spine{background:linear-gradient(#ece3cb 5%,#224657 31%,#204557 85%,#203646)}
+[data-book=musong] .spine{background:linear-gradient(#737d84,#a9b18d 33%,#c5d57c)}
+
+.volume>.cover,.volume>.spine{box-shadow:inset 0 0 0 .002em #412c1855,inset .003em .003em .005em #fff6,inset -.005em -.006em .01em #120b0155}
+.volume>.cover{border-radius:.007em .015em .015em .007em}
+.volume>.spine{border-radius:.014em;overflow:hidden}
+.volume>.board,.volume>.fore,.volume>.cut{box-shadow:none;border-radius:0;background:var(--paper);pointer-events:none}
+.volume>.board{transform:translateZ(calc(-1 * var(--thick))) rotateY(180deg);border-radius:.013em}
+.volume>.cut{
+  height:var(--thick);width:99.5%;left:0;top:0;
+  transform-origin:50% 0;transform:rotateX(-90deg);
+  background:linear-gradient(90deg,var(--paper),var(--paper) 2%,#28150577 4%,transparent 9%,transparent 97%,#5c371e55),
+    repeating-linear-gradient(0deg,#d5c1a2 0 1px,#ecdbbd 1px 2px,#cebb9c 2px 2.6px);
+  border-block:.004em solid var(--paper);box-shadow:inset 0 0 .01em #2a1c1360
 }
-.jacket[aria-hidden=true] .rim:before,.gallery:not(.cycling) .rim:before{animation-play-state:paused}
-.reel.dragging,.dragging .jacket{cursor:grabbing}
+.volume>.lower{top:100%;transform:translateY(-100%) rotateX(90deg);transform-origin:50% 100%;filter:brightness(.69)}
+.volume>.fore{left:99.5%;top:.38%;height:99.24%;width:var(--thick);transform-origin:left center;transform:rotateY(90deg);background:repeating-linear-gradient(90deg,#ccb490 0 1px,#eadcc2 1px 2px);border-inline:.004em solid var(--paper)}
+.volume .inside{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5}
+.volume .spine .inside{background:linear-gradient(90deg,#251508cc,#180e09a8)}
+.volume .cover .inside{background:linear-gradient(90deg,#28170778, #160f0baf 87%,#2e231daf)}
+.volume .reflection{position:absolute;inset:0;z-index:6;overflow:hidden;border-radius:inherit}
+.reflection em{position:absolute;inset:-10% -25%;background:linear-gradient(111deg,transparent 32%,#fcebc437 49%,#fff8dc4d 52%,transparent 70%)}
+.volume .crease{position:absolute;top:0;bottom:0;left:0;width:.009em;z-index:7;background:linear-gradient(90deg,#150c07a0,#e9d2a332 72%,transparent)}
+.shade{pointer-events:none;position:absolute;left:50%;width:1px;height:8%;top:89%;background:radial-gradient(ellipse,#331e0f62,transparent 68%);filter:none;transform-origin:0 50%;will-change:transform;pointer-events:none}
+.shade.tight{height:3%;top:89%;background:radial-gradient(ellipse,#291608a1,transparent 70%)}
+
 .caption{text-align:center;position:relative;margin:clamp(28px,4.4dvh,64px) auto 0;padding-inline:var(--edge)}
 #lead-title{max-width:none;font-size:2.25rem;font-weight:550;line-height:1.3;letter-spacing:-.025em}
 @media(min-width:100rem) and (min-height:62rem){#lead-title{font-size:2.5rem}}
@@ -101,7 +120,7 @@ kbd{font:500 var(--text-xs)/1.5 var(--font-body);color:var(--color-muted);paddin
   .mast nav a:hover,.shuffle:hover,.find:hover,.turn button:enabled:hover,.modal-close:hover,.back:hover,.erase:hover,.period:hover{color:var(--color-accent-hi)}
   .read-lead:hover{background:var(--color-accent-soft);transform:translateY(-2px)}
   .controls button:hover{background:var(--color-paper-3);transform:translateY(-2px)}
-  .jacket[aria-hidden=true]:hover:after{opacity:calc(var(--dim) * .48)}
+
 }
 .controls :active{transform:scale(.96)}
 .js body:not(.index) :is(#notes,.foot),.index .gallery,html:not(.js) :is(.gallery,.tools,.find,.lookup,.mast nav,.reader-bar){display:none}
@@ -139,7 +158,7 @@ kbd{font:500 var(--text-xs)/1.5 var(--font-body);color:var(--color-muted);paddin
   .controls{gap:var(--space-sm)}
 }
 @media(min-width:40.01rem) and (max-width:50rem){.line{min-height:3.5em;display:grid;align-content:center}}
-@media(prefers-reduced-motion:reduce){.rim,.elapsed{display:none}}
+@media(prefers-reduced-motion:reduce){.elapsed{display:none}}
 @media(max-height:740px){
   #lead-title{font-size:var(--text-2xl)}
   :root{--bar:64px;--height:clamp(165px,min(38dvh,calc(100dvh - 354px),76vw),284px)}
@@ -290,3 +309,49 @@ html:not(.js) .modal-content{--pad:var(--gutter);height:auto;overflow:visible;ma
   .modal-content :is(.modal-quote,blockquote){padding:var(--space-sm)}
 }
 @media(max-width:23rem){.running-title{display:none}}
+
+/* The shelf occupies the gallery's existing footprint. The top and bottom of
+   the book can project beyond its resting frame during a turn. */
+.arc{mask-image:linear-gradient(90deg,transparent,#000a 14%,#000 38% 62%,#000a 86%,transparent)}
+.reel{display:block;isolation:isolate;perspective:none}
+.reel.dragging,.reel.dragging .volume{cursor:grabbing}
+.volume{top:52%;left:50%;transition:none;display:block;cursor:pointer;position:absolute;min-width:0;
+  isolation:auto;overflow:visible;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform;
+  -webkit-touch-callout:none;user-select:none}
+.volume>.spine,.volume>.cover{pointer-events:auto}
+.volume .spine{font-family:"Songti SC","Noto Serif CJK SC",serif}
+.volume .spine strong{line-height:1.1}
+.volume .spine i{line-height:1.15}
+.volume .cover img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center;border-radius:inherit}
+.volume .cover:before{z-index:2}
+.volume .cover:after{z-index:3}
+.volume .cover{background:var(--paper)}
+.volume .cover,.volume .spine{box-shadow:inset 0 0 0 .0025em #16141360,inset .003em .003em .005em #fff6,inset -.005em -.006em .012em #120b015c}
+.volume .cover .crease{box-shadow:0 0 .005em #0002}
+.volume .spine:before{box-shadow:inset 0 0 0 .003em #fbedd041,inset 0 0 .016em #0b090995}
+.volume .spine:after{box-shadow:inset 0 0 .026em #301f125f,inset 0 0 0 .0018em #edd7aa73}
+.volume .inside{transition:none}
+.volume .spine .inside{background:linear-gradient(90deg,#05050cef,#05060cbb 30%,#07080dc5 72%,#03040bf0)}
+.volume .cover .inside{background:linear-gradient(90deg,#100f1961,#080710a8)}
+.reel .shade{background:radial-gradient(ellipse,#000009c9,transparent 70%)}
+.reel .shade.tight{background:radial-gradient(ellipse,#000009ed,transparent 70%)}
+.gallery .light{opacity:.43}
+.tempo{position:relative;display:flex;align-items:center;color:var(--color-ink-2)}
+.tempo select{appearance:none;-webkit-appearance:none;border:0;min-height:44px;font:500 14px var(--font-body);padding:0 18px 0 2px;border-radius:6px}
+.tempo svg{position:absolute;right:0;pointer-events:none}
+.tempo option{background:var(--color-paper);color:var(--color-ink)}
+.playback{gap:clamp(12px,1.4vw,24px)}
+@media(hover:hover) and (pointer:fine){.tempo:hover{color:var(--color-accent-hi)}}
+@media(max-width:55rem){
+ .playback{gap:6px}.shuffle span{display:none}
+ .tempo select{font-size:13px}
+}
+@media(max-width:40rem){
+ .arc{mask-image:linear-gradient(90deg,#0006,#000 21% 79%,#0006)}
+ .console{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:9px}
+ .tempo{grid-column:3;grid-row:2}.shuffle{grid-column:4}
+ .scrub{gap:8px}.tempo select{padding-right:15px}
+}
+@media(max-width:23rem){
+ .console{column-gap:6px}.scrub{gap:4px}
+}

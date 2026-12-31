@@ -7,7 +7,7 @@
     <meta name="description" content="顺时做事，逆时看书。2026 年的 47 篇个人读书笔记。">
     <meta name="theme-color" content="#101219">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 36'%3E%3Cpath fill='%239daef6' d='m1 6 9-2 5 27-9 2zM13 4l9-2 5 27-9 2zM34 3l7 3-9 26-7-3z'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="folio.css?v=atlas-2">
+    <link rel="stylesheet" href="folio.css?v=spines-2">
 </head>
 <body>
 <script>document.documentElement.classList.add('js');</script>
@@ -56,6 +56,14 @@
                         <path class="play" d="M13 11.7q0-1 1-.45l7 4.1q1 .65 0 1.3l-7 4.1q-1 .55-1-.45Z" fill="currentColor"/>
                     </svg>
                 </button>
+                <label class="tempo">
+                    <select id="tempo" autocomplete="off" aria-label="轮播速度">
+                        <option value="slow" selected>舒缓</option>
+                        <option value="quick">快速</option>
+                        <option value="fast">极速</option>
+                    </select>
+                    <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+                </label>
                 <button class="shuffle" type="button" aria-label="随机一本"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h1c7.8 0 7.8 11 15 11h2M17.5 14 21 17.5 17.5 21M3 17.5h1c2.1 0 3.8-1 5.1-2.7M14.3 9.1A6.7 6.7 0 0 1 19 6.5h2M17.5 3 21 6.5 17.5 10"/></svg><span>随机一本</span></button>
             </div>
         </div>
@@ -3277,22 +3285,13 @@
             const [section,params] = location.hash.split('?');
             const requested = byHash.get(section) || byHash.get('#modal-' + new URLSearchParams(params).get('book'));
             if (requested) return notes.indexOf(requested);
-
-            // A new visit draws once. Back/forward restores the book from that history entry.
-            const saved = byHash.get(history.state?.opening);
-            if (saved && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
-                return notes.indexOf(saved);
-            }
-            const key = 'readingNotes.lastOpening';
-            let previous = saved;
-            try { previous = byHash.get(localStorage.getItem(key)) || saved; } catch {}
-            const pick = randomBook(notes.indexOf(previous));
-            if (section !== '#notes') {
-                const opening = notes[pick].card.hash;
-                try { localStorage.setItem(key,opening); } catch {}
-                history.replaceState({...history.state,opening},'');
-            }
-            return pick;
+            // Follow the completion dates even if the index is reordered.
+            const latest = notes.reduce((best,book)=>book.date>best.date ? book : best);
+            const restored = performance.getEntriesByType('navigation')[0]?.type === 'back_forward'
+                && byHash.get(history.state?.opening);
+            const opening = restored || latest;
+            if (section !== '#notes') history.replaceState({...history.state,opening:opening.card.hash},'');
+            return notes.indexOf(opening);
         }
         const first = openingBook();
         let selected = first;
@@ -3302,15 +3301,141 @@
         let gesture;
         let wheelBuffer = 0;
         let wheelTimer;
-        const dwell = 4000;
-        const glide = 1600;
-        let playing = !reduce.matches;
-        let timer, countdown, drifting = false;
-        gallery.style.setProperty('--dwell',dwell+'ms');
         range.max = n;
         $('.total').textContent = n;
         $('.book-count').textContent = n;
         if (!/Mac|iPhone|iPad/.test(navigator.platform)) $('kbd').textContent = 'Ctrl K';
+
+        // Independent material layers, shared between bindings. No cover pixels are modified.
+        function bindingStock(width,seed){
+         const canvas=document.createElement('canvas'),H=850;
+         canvas.width=width;canvas.height=H;
+         const ctx=canvas.getContext('2d'),layer=ctx.createImageData(width,H),rgba=layer.data;
+         function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+         for(let y=0;y<H;y++){
+          const edgeY=Math.min(y,H-1-y);
+          for(let x=0;x<width;x++){
+           const k=(y*width+x)*4,edgeX=Math.min(x,width-1-x),edge=Math.min(edgeX,edgeY);
+           const worn=Math.max(0,1-edge/11),corner=Math.max(0,1-(edgeX+edgeY)/51);
+           const chafe=random()<(worn*worn*.58+corner*corner*.65);
+           const pale=chafe||random()>.45;
+           rgba[k]=pale?248:65;rgba[k+1]=pale?229:41;rgba[k+2]=pale?191:20;
+           rgba[k+3]=chafe?90+random()*155:random()**2*(width>200?44:63)+random()*worn*42+corner*23;
+          }
+         }
+         ctx.putImageData(layer,0,0);
+         for(let i=0;i<width*3;i++){
+          const x=random()*width,y=random()*H;
+          ctx.fillStyle=random()>.52?'#fff3d27a':'#492b1540';
+          ctx.fillRect(x,y,.5+random()*1.7,random()*3);
+         }
+         for(let i=0;i<200;i++){
+          const u=random(),v=random(),cross=i%2;
+          const x=cross?u*width:(i%4?width-1:0)+(u-.5)*9;
+          const y=cross?((i%4===1?H-1:0)+(v-.5)*9):v*H;
+          ctx.strokeStyle='rgba(248,224,182,'+(.15+.65*random())+')';
+          ctx.lineWidth=random()*1.9;
+          ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(cross?random()*18:random()*2-1),y+(cross?random()*2-1:random()*24));ctx.stroke();
+         }
+         for(let i=0;i<6;i++){
+          const x=(i%2?width:0),y=i%3?0:H;
+          ctx.strokeStyle='#67472335';ctx.lineWidth=.75;
+          ctx.beginPath();ctx.moveTo(x,y+(y?-1:1)*(8+random()*45));ctx.lineTo(x+(x?-1:1)*(15+random()*38),y);ctx.stroke();
+         }
+         return 'url('+canvas.toDataURL()+')'
+        }
+        const jackets=[bindingStock(590,187),bindingStock(590,237)],bindings=[1,2,3,4].map(n=>bindingStock(138,n));
+
+        const stock=document.head.appendChild(document.createElement('style'));
+        stock.textContent=bindings.map((url,i)=>'.s'+i+' .spine:after{background-image:'+url+'}').join('')+jackets.map((url,i)=>'.j'+i+' .cover:after{background-image:'+url+'}').join('');
+        // Cover stock and title ink, sampled before both faces get the same aged finish.
+        // Covers with a printed band also carry its colour, top edge (%) and ink onto the spine.
+        const bindingById={
+            tarotreasury:   ['2a3b5e','f8dfa4',34],
+            notforgive:     ['bbd7d6','232860',42,'2a3174',78.6,'f5e8cd'],
+            yirijian:       ['bf362e','fff7e8',50],
+            daoguiyixian:   ['84302e','fff0d6',43],
+            happyhabits:    ['f6eff2','574174',61],
+            shendiao:       ['f6eedb','372e29',36],
+            shediao:        ['faf9f2','272727',48],
+            guohuadetails:  ['e5e68a','31472b',34],
+            tokyo8m2:       ['fcfaf6','ac201e',19],
+            portraitsofgods:['413932','f5e6cc',52],
+            summerokay:     ['5fb5d1','102f3c',42],
+            wanli1587:      ['f8f6e9','443619',60],
+            unknownself:    ['c9c9d1','422c4b',62],
+            readatree:      ['e2a175','392d24',36],
+            panjinlian:     ['463a6d','ffb6a5',28],
+            icudoctor:      ['f8fafb','105580',45],
+            wanderingearth: ['291d32','eeeaf2',61],
+            bornacrime:     ['265f9c','fffbee',70,'f6d508',80.5,'203254'],
+            changanlitchi:  ['f9f7ee','773029',60],
+            taibai:         ['faf9f4','735525',55],
+            assetallocation:['f9f5ee','795026',50],
+            talksomeone:    ['addbf3','1a3542',45],
+            tenpercent:     ['e1edf7','4d263e',49],
+            moshinv:        ['dc8174','251316',46,'f5f1ef',85.7,'302422'],
+            juyudao:        ['faf9f4','9c2423',27],
+            qianzhuan:      ['fcfaf4','73402a',56],
+            qinmi:          ['f7f5f6','9c2554',42],
+            moneybehavior:  ['e4d538','172d58',44],
+            qiangfeng:      ['f4f6f5','212526',35],
+            shiji:          ['d8d8d8','383533',61],
+            zhenbenshi:     ['e4552d','28150c',42],
+            renyu:          ['f6f2f8','512d3b',33],
+            jieyan:         ['f9f8f3','2f4332',64],
+            fubaba:         ['5a1f61','f6dea1',54,'c9ac62',84.5,'392437'],
+            dangxia:        ['f7f6f4','2c277a',47],
+            zhaimen:        ['efede8','19191a',36],
+            musong:         ['a9b18d','292e28',42],
+            intelligence2028:['f2f3e5','20221e',35],
+            namiya:         ['417998','fff1ab',65],
+            yangjiang:      ['bd8c54','25170e',24],
+            wisdom:         ['48291f','f6d59a',55,'bf1925',62,'fff3dd'],
+            founders:       ['f8f6f1','813c28',55],
+            chiang:         ['22252c','e5e4dc',44],
+            perry:          ['fa7009','131e45',48],
+            lukefule:       ['e8d05e','28251a',43],
+            cai:            ['f0efdf','154f38',28,'36ae78',74.4,'fbfff6'],
+            yuhua:          ['224657','f7edd3',52]
+        };
+
+        function setBinding(book, [paper,ink,crop,band,edge,stamp]) {
+            book.style.setProperty('--paper','#'+paper);
+            book.style.setProperty('--print','#'+ink);
+            if (band) {
+                book.classList.add('banded');
+                book.style.setProperty('--band','#'+band);
+                book.style.setProperty('--edge-at',edge+'%');
+                book.style.setProperty('--stamp','#'+stamp);
+            }
+        }
+
+        // Sample only unlisted additions, once, after the visible cover has loaded.
+        function matchCover(book,image) {
+            const tile=document.createElement('canvas');
+            tile.width=12;tile.height=16;
+            const ctx=tile.getContext('2d');
+            if(!ctx) return;
+            ctx.imageSmoothingQuality='high';
+            ctx.drawImage(image,0,0,12,16);
+            let pixels;
+            try { pixels=ctx.getImageData(0,0,12,16).data; } catch { return; }
+            const groups=new Map();
+            for(let i=0;i<pixels.length;i+=4){
+                const [r,g,b]=pixels.subarray(i,i+3);
+                const key=(r>>5)*64+(g>>5)*8+(b>>5);
+                const cell=groups.get(key)||[0,0,0,0];
+                const weight=i/4%12<3 ? 2 : 1;
+                cell[0]+=r*weight;cell[1]+=g*weight;cell[2]+=b*weight;cell[3]+=weight;
+                groups.set(key,cell);
+            }
+            const best=[...groups.values()].sort((a,b)=>b[3]-a[3])[0];
+            const rgb=best.slice(0,3).map(c=>Math.round(c/best[3]));
+            const paper=rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+            const [r,g,b]=rgb.map(c=>c<=10 ? c/3294.6 : ((c/255+.055)/1.055)**2.4);
+            setBinding(book,[paper,.2126*r+.7152*g+.0722*b>.19 ? '191a1e' : 'fff7e4']);
+        }
 
         for (const [i,item] of notes.entries()) {
             const {card,label} = item;
@@ -3321,79 +3446,140 @@
             item.excerpt = $('.excerpt',card).textContent;
             item.tick = $('.ticks').appendChild(document.createElement('i'));
             if (notes[i-1]?.month !== item.month || notes[i-1]?.year !== item.year) item.tick.classList.add('boundary');
-            const book = item.book = reel.appendChild(document.createElement('button'));
-            book.tabIndex = -1;
-            book.type = 'button';
-            book.className = 'jacket';
-            book.style.aspectRatio = item.ratio;
-            book.hidden = true;
-            book.setAttribute('aria-label',label);
-            item.leaves = book.appendChild(document.createElement('span'));
-            item.leaves.className = 'leaves';
-            item.image = book.appendChild(new Image());
-            book.appendChild(document.createElement('span')).className = 'rim';
-            item.image.width = source.getAttribute('width');
-            item.image.height = source.getAttribute('height');
-            item.image.draggable = false;
-            item.image.alt = '';
-            if (selected === i) item.image.fetchPriority = 'high';
-            book.addEventListener('click', () => {
-                if (selected === i) read.click();
-                else focusBook(i);
+            const binding=bindingById[card.dataset.id];
+            const b=item.book=document.createElement('button');
+            b.type='button';
+            b.tabIndex=-1;
+            b.dataset.book=card.dataset.id;
+            b.setAttribute('aria-label',label);
+            b.className='volume jacket j'+(i%2)+' s'+(i%4);
+            setBinding(b,binding || ['706e6a','fff7e4']);
+            const titleSpace=binding?.[4] ? (binding[4]-27)/110 : .55;
+            b.style.setProperty('--size',Math.min(.062,titleSpace/label.length)+'em');
+            b.innerHTML='<div aria-hidden="true" class="spine"><div class="art"></div><strong></strong><i></i></div><div class="cover"></div>';
+            $('strong',b).textContent=label;
+            $('i',b).textContent='RN '+String(i+1).padStart(2,'0');
+            const art=$('.art',b);
+            art.style.backgroundPosition='center '+(binding?.[2] ?? 38)+'%';
+            const shadow=document.createElement('div');
+            shadow.className='shade';
+            shadow.setAttribute('aria-hidden','true');
+            reel.append(shadow,b);
+            const image=item.image=new Image();
+            image.alt='';image.draggable=false;
+            if(!binding)image.addEventListener('load',()=>matchCover(b,image),{once:true});
+            if(selected===i)image.fetchPriority='high';
+            $('.cover',b).append(image);
+            b.addEventListener('click',e=>{
+                pause();
+                if(selected===i)read.click();
+                else focusBook(i,!!e.detail);
             });
+            const cover = b.querySelector('.cover'), spine = b.querySelector('.spine');
+            b.insertAdjacentHTML('beforeend','<div class="board"></div><div class="cut"></div><div class="cut lower"></div><div class="fore"></div>');
+            cover.insertAdjacentHTML('beforeend','<i class="inside"></i><div class="reflection"><em></em></div><div class="crease"></div>');
+            spine.insertAdjacentHTML('beforeend','<div class="inside"></div>');
+            const contact = shadow.cloneNode(false);
+            contact.classList.add('tight');
+            reel.insertBefore(contact,b);
+            Object.assign(item,{b,shadow,contact,r:item.ratio,cover,spine,art,ink:cover.querySelector('.inside'),cloth:spine.querySelector('.inside'),glint:cover.querySelector('em')});
+            b.hidden=shadow.hidden=contact.hidden=true;
         }
 
-        // Interpolate a physical arc in units of the cover height. Only a short window is painted.
-        const steps = [
-          // scale, tilt, brightness, baseline
-            [1,    0, 1,    0],
-            [.852,34, .80, .014],
-            [.735,43, .62, .026],
-            [.65, 48, .44, .036],
-            [.59, 51, .28, .045],
-            [.53, 51, .14, .052],
-            [.50, 54, 0,   .055]
-        ];
-        function paint() {
-            const small = mobile.matches, h = coverHeight;
-            if (!h) return;
-            const near = [];
-            let anchor = 0;
-            for (const [i,item] of notes.entries()) {
-                const offset = delta(i-position);
-                const dist = Math.abs(offset);
-                const {book,image,ratio} = item;
-                if (dist >= (small ? 3 : 6)) {
-                    book.hidden = true;
-                    continue;
+        const rad=Math.PI/180, tau=.163, gap=.032, pitch=tau+gap;
+        const distance=3.55, items=notes, shelf=reel;
+        let h=0, radius=0, showing=new Set();
+        const clamp=p=>Math.max(0,Math.min(1,p));
+        const ease=p=>p*p*(3-2*p);
+
+        // Model in units of one book height. The front board and rounded spine
+        // share the same axis. The pose is independent of the available slot width.
+        function pose(r,open,approach){
+            const bend=Math.sin(Math.PI*open);
+            const yaw=90-80*open;
+            const pitchX=-1.5*open-(5.4+4.6*approach)*bend;
+            const roll=-3.45*open;
+            const z=.163*open+.115*bend+.134*approach;
+            const y=-.023*open-.014*approach;
+            const C=Math.cos(yaw*rad),S=Math.sin(yaw*rad);
+            const A=Math.cos(pitchX*rad),B=Math.sin(pitchX*rad);
+            const U=Math.cos(roll*rad),V=Math.sin(roll*rad);
+            // Project all eight corners with the same transform as the CSS solid.
+            // Only the SPACE between books is allocated. No stretching of a cover.
+            let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+            for(const u of [0,r]) for(const w of [-tau,0]) for(const v of [-.5,.5]){
+                const x1=C*u+S*w, z1=C*w-S*u;
+                const y2=A*v-B*z1, z2=B*v+A*z1;
+                const k=distance/(distance-z-z2);
+                const x3=(U*x1-V*y2)*k, y3=(V*x1+U*y2+y)*k;
+                left=Math.min(left,x3); right=Math.max(right,x3);
+                top=Math.min(top,y3); bottom=Math.max(bottom,y3);
+            }
+            return {yaw,pitchX,roll,z,y,left,right,width:right-left,top,bottom,open,approach};
+        }
+        const atRest=pose(.7,0,0);
+        function place(item,left,model){
+            const {b,shadow,contact,ink,cloth,glint}=item;
+            const {yaw,pitchX,roll,z,y,width,open,approach}=model;
+            const hinge=(left-model.left)*h;
+            // A perfectly edge-on button loses its hit area in WebKit/Blink.
+            const moving=open>.00001;
+            b.style.transform='translate3d('+hinge+'px,-50%,0)'+(moving?
+                ' perspective('+(distance*h)+'px) translate3d(0,'+(y*h)+'px,'+(z*h)+'px) rotateZ('+roll+'deg) rotateX('+pitchX+'deg) rotateY('+yaw+'deg)':
+                ' rotateY(89.999deg)');
+            if(moving||item.open!==false){
+                // Front and binding receive light from different directions.
+                const angle=yaw*rad;
+                ink.style.opacity=.68*(1-Math.cos(angle));
+                cloth.style.opacity=.26*(1-open)+.79*(1-Math.sin(angle));
+                glint.style.opacity=.65*Math.sin(Math.PI*open);
+                glint.style.transform='translateX('+((open-.53)*108)+'%)';
+                b.style.zIndex=String(2+Math.round(100*z));
+                item.open=moving;
+            }
+            const center=left+width/2;
+            const air=clamp(z/.4);
+            // Floor shadows get softer and separate from the spine as it lifts.
+            const near=width*(1.22-.36*open), far=width*1.50+.19*air;
+            const toe=center-width*(.18*open+.11*approach);
+            const foot=.5+model.bottom/1.265-.89;
+            shadow.style.transform='translate3d('+((center-far/2+z*.055)*h)+'px,'+((foot-.023+air*.015)*1.265*h)+'px,0) scale('+far+','+(.70+air*.60)+')';
+            contact.style.transform='translate3d('+((toe-near/2)*h)+'px,'+((foot-.014)*1.265*h)+'px,0) scale('+near+',' +(.59+air*.56)+')';
+            if(moving||item.light!==false){
+                shadow.style.opacity=.82-.35*air;
+                contact.style.opacity=.91*(1-air)*(1-air);
+                item.light=moving;
+            }
+        }
+        function paint(){
+            if(!h)return;
+            const v=position,base=Math.floor(v), q=v-base, first=wrap(base), second=wrap(base+1);
+            // Both books occupy the same shelf. The first folds away earlier;
+            // the second moves towards the viewer before completing its turn.
+            const approach=Math.sin(Math.PI*q)**2;
+            const exiting=pose(items[first].r,(1-q)**1.48,0);
+            const entering=pose(items[second].r,q**1.48,approach);
+            const x=(.5-q)*pitch-(exiting.width+entering.width+gap)/2;
+            const nx=x+exiting.width+gap;
+            if(shelf.lastIndex!==first||shelf.n!==radius){
+                const needed=new Set();
+                for(let j=-radius;j<=radius+1;j++)needed.add(items[wrap(base+j)]);
+                for(const el of showing)if(!needed.has(el))el.b.hidden=el.shadow.hidden=el.contact.hidden=true;
+                for(const el of needed)if(!showing.has(el)){
+                    if(!el.image.hasAttribute('src')){
+                        el.image.src=el.url;
+                        el.art.style.backgroundImage='url("'+el.url+'")';
+                    }
+                    el.b.hidden=el.shadow.hidden=el.contact.hidden=false;
                 }
-                if (!image.hasAttribute('src')) image.src = item.url;
-                book.hidden = false;
-                const k = Math.floor(dist);
-                const [size,angle,opacity,y] = steps[k].map((v,j) => v+(steps[k+1][j]-v)*(dist-k));
-                const scale = size * Math.min(1,.79/ratio);
-                const tilt = angle * Math.sign(offset);
-                const rad = tilt * Math.PI/180;
-                // Project each half cover to place a consistent gutter between adjacent edges.
-                const w = ratio * scale / 2;
-                const depth = w*Math.sin(rad)/2.65, width = w*Math.cos(rad);
-                near.push({book,leaves:item.leaves,offset,dist,scale,tilt,opacity,y,left:width/(1-depth),right:width/(1+depth)});
+                showing=needed;
+                shelf.lastIndex=first; shelf.n=radius;
             }
-            near.sort((a,b)=>a.offset-b.offset);
-            let edge = 0;
-            for (const item of near) {
-                const gap = (small ? .034 : .048) / Math.max(1,Math.abs(item.offset-.5)+.5);
-                item.x = edge + gap + item.left;
-                edge = item.x + item.right;
-                if (item.dist<1) anchor += item.x*(1-item.dist);
-            }
-            for (const {book,leaves,x,scale,tilt,dist,opacity,y} of near) {
-                book.style.transform = 'translate3d('+((x-anchor)*h)+'px,'+(h*y)+'px,0) perspective('+(h*2.65)+'px) rotateY('+tilt+'deg) scale('+scale+')';
-                book.style.zIndex = Math.round(70-10*dist);
-                book.style.setProperty('--dim',1-opacity);
-                book.style.opacity = dist>4 ? Math.min(1,(6-dist)*.5) : 1;
-                leaves.classList.toggle('spine',tilt>0);
-                leaves.style.transform = 'translate3d('+(-Math.min(10,h*.024)*Math.tan(tilt*Math.PI/180))+'px,2px,0)';
+            place(items[first],x,exiting);
+            place(items[second],nx,entering);
+            for(let j=1;j<=radius;j++){
+                place(items[wrap(first-j)],x-j*pitch,atRest);
+                place(items[wrap(second+j)],nx+entering.width+gap+(j-1)*pitch,atRest);
             }
         }
 
@@ -3441,151 +3627,185 @@
                 entry.book.setAttribute('aria-hidden',String(i !== selected));
             }
         }
+        let settling=false;
+        function positionBook(v, sync, auto=false) {
+            position=v;
+            const stop=wrap(Math.round(v));
+            if (selected!==stop) {
+                if(auto && !location.hash) history.replaceState({...history.state,opening:notes[stop].card.hash},'');
+                selectBook(stop,auto ? !!location.hash : sync);
+            }
+            const offset=Math.abs(v-Math.round(v));
+            caption.style.opacity=reduce.matches ? '' : String(1-.95*ease(clamp((offset-.21)/.29)));
+            paint();
+        }
         function focusBook(to, animate = true, sync = true) {
             cancelAnimationFrame(frame);
-            drifting = false;
-            caption.style.opacity = '';
-            caption.getAnimations().forEach(a => a.cancel());
-            selectBook(to,sync);
-            let distance = delta(selected-position);
-            if (!animate || reduce.matches || Math.abs(distance)<.01) {
-                position = selected;
+            drifting=settling=false;
+            const distance=delta(to-position);
+            const stop=wrap(to);
+            function finish(){
+                position=stop;
+                caption.style.opacity='';
+                if(selected!==stop || !read.hasAttribute('href'))selectBook(stop,sync);
+                else if(sync)remember(false);
+                settling=false;
                 paint();
+            }
+            if (!animate || reduce.matches || Math.abs(distance)<.003 || Math.abs(distance)>3) {
+                finish();
                 return;
             }
-            if (Math.abs(distance) > 3) distance = Math.sign(distance)*1.65;
-            const start = performance.now();
-            caption.animate([{opacity:.38,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.16,1,.3,1)'});
-            function move(time) {
-                const progress = Math.max(0,Math.min(1,(time-start)/280));
-                position = selected-distance*Math.pow(1-progress,3.6);
-                paint();
-                if (progress<1) frame=requestAnimationFrame(move);
+            const start=performance.now(), origin=position;
+            const duration=Math.max(160,410*Math.sqrt(Math.abs(distance)));
+            settling=true;
+            function step(time){
+                const u=clamp((time-start)/duration);
+                if(u===1){finish();return}
+                positionBook(origin+distance*ease(u),false);
+                frame=requestAnimationFrame(step);
             }
-            frame=requestAnimationFrame(move);
+            frame=requestAnimationFrame(step);
         }
 
-        // Keep the random homepage reloadable. A shared book URL follows the selection.
+        const tempo=$('#tempo');
+        const timings={slow:[2510,990],quick:[420,810],fast:[210,570]};
+        let [dwell,glide]=timings[tempo.value];
+        let timer, countdown, drifting=false;
+        let playing=!reduce.matches, openingHold=true;
         function advance() {
             if (!gallery.classList.contains('cycling')) return;
-            const start = performance.now(), from = selected, to = wrap(from+1);
-            drifting = true;
-            function step(time) {
-                const t = reduce.matches ? 1 : Math.max(0,Math.min(1,(time-start)/glide));
-                position = from + (1-Math.cos(Math.PI*t))/2;
-                caption.style.opacity = Math.min(1,Math.abs(t-.5)*5);
-                if (t>=.5 && selected!==to) {
-                    if (!location.hash) history.replaceState({...history.state,opening:notes[to].card.hash},'');
-                    selectBook(to,!!location.hash);
-                }
-                if (t===1) position = selected;
-                paint();
-                if (t<1) frame = requestAnimationFrame(step);
-                else {
-                    drifting = false;
-                    caption.style.opacity = '';
+            if (settling) { timer=setTimeout(advance,32);return; }
+            const start=performance.now(), from=selected;
+            drifting=true;
+            function step(time){
+                const p=reduce.matches?1:clamp((time-start)/glide);
+                if(p===1){
+                    positionBook(from+1,false,true);
+                    position=selected;
+                    caption.style.opacity='';
+                    drifting=false;
                     schedule();
+                }else{
+                    positionBook(from+(1-Math.cos(Math.PI*p))/2,false,true);
+                    frame=requestAnimationFrame(step);
                 }
             }
-            frame = requestAnimationFrame(step);
+            frame=requestAnimationFrame(step);
         }
         function schedule() {
             clearTimeout(timer);
             countdown?.cancel();
-            const run = playing && !isIndex() && !active && !document.hidden && !gesture;
+            const run=playing&&!isIndex()&&!active&&!document.hidden&&!gesture;
             gallery.classList.toggle('cycling',run);
-            caption.setAttribute('aria-live',run ? 'off' : 'polite');
-            playback.dataset.playing = playing;
-            playback.title = playing ? '暂停自动轮播' : '开启自动轮播';
+            caption.setAttribute('aria-live',run?'off':'polite');
+            playback.dataset.playing=playing;
+            playback.title=playing?'暂停自动轮播':'开启自动轮播';
             playback.setAttribute('aria-label',playback.title);
-            if (!run) {
-                if (drifting) focusBook(selected,!active && !isIndex() && !document.hidden,false);
-                return;
+            if(drifting || (settling && (isIndex() || active || document.hidden))) {
+                focusBook(selected,!gesture&&!active&&!isIndex()&&!document.hidden,false);
             }
-            if (!reduce.matches) countdown = elapsed.animate(
-                [{strokeDashoffset:1},{strokeDashoffset:0}],{duration:dwell,easing:'linear',fill:'forwards'});
-            timer = setTimeout(advance,dwell);
+            if (!run) return;
+            const hold=openingHold ? Math.max(2000,dwell) : dwell;
+            openingHold=false;
+            if(!reduce.matches)countdown=elapsed.animate(
+                [{strokeDashoffset:1},{strokeDashoffset:0}],{duration:hold+glide,easing:'linear',fill:'forwards'});
+            timer=setTimeout(advance,reduce.matches ? hold+glide : hold);
         }
-        function pause() {
-            if (!playing) return;
-            playing = false;
-            schedule();
+        function pause(){
+            if(playing){playing=false;schedule()}
         }
-        playback.addEventListener('click',() => {
-            playing = !playing;
+        tempo.addEventListener('change',()=>{
+            [dwell,glide]=timings[tempo.value];
+            playing=true;
             schedule();
         });
-        // Manual browsing takes priority. Only the play control restarts it.
-        gallery.addEventListener('pointerdown',e => {
+        playback.addEventListener('click',()=>{
+            playing=!playing;
+            schedule();
+        });
+        gallery.addEventListener('pointerdown',e=>{
             if (e.isPrimary && e.button===0 && e.target.closest('.reel,.controls,.shuffle,.scrub')) pause();
         },true);
-        gallery.addEventListener('focusin',e => {
-            if (!playback.contains(e.target) && e.target.matches(':focus-visible')) pause();
+        gallery.addEventListener('focusin',e=>{
+            if(!playback.contains(e.target) && e.target!==tempo && e.target.matches(':focus-visible'))pause();
         });
         document.addEventListener('visibilitychange',schedule);
-        reduce.addEventListener('change',() => { if (reduce.matches) pause(); });
-        function resize() {
-            coverHeight = reel.clientHeight;
+        reduce.addEventListener('change',()=>{if(reduce.matches){pause();focusBook(selected,false,false)}});
+        function resize(){
+            const bounds=reel.getBoundingClientRect();
+            if(!bounds.height || !bounds.width)return;
+            h=coverHeight=bounds.height*(mobile.matches ? .92 : .91);
+            radius=Math.min(22,Math.ceil(bounds.width/(2*h*pitch))+1);
+            for(const {b,shadow,contact,r} of items){
+                b.style.fontSize=b.style.height=h+'px';
+                b.style.setProperty('--thick',h*tau+'px');
+                b.style.width=h*r+'px';
+                shadow.style.width=contact.style.width=h+'px';
+                shadow.style.top=contact.style.top='calc(52% + '+(.39*1.265*h)+'px)';
+                shadow.style.height=.08*1.265*h+'px';
+                contact.style.height=.03*1.265*h+'px';
+            }
             paint();
         }
-        gallery.hidden = false;
-        coverHeight = reel.clientHeight;
+        gallery.hidden=false;
+        resize();
         new ResizeObserver(resize).observe(reel);
         focusBook(selected,false,false);
-        $('#prev-book').onclick = e => { pause(); focusBook(selected-1,!!e.detail); };
-        $('#next-book').onclick = e => { pause(); focusBook(selected+1,!!e.detail); };
-        $('.shuffle').onclick = e => { pause(); focusBook(randomBook(selected),!!e.detail); };
-        range.addEventListener('input', () => { pause(); focusBook(Number(range.value)-1,false,false); });
-        range.addEventListener('change', () => remember(false));
-
-        reel.addEventListener('pointerdown', e => {
-            if (!e.isPrimary || e.button !== 0) return;
-            // A swipe can catch the covers mid-glide without jumping to a new origin.
+        function nudge(step,animate){
+            pause();
+            focusBook(selected+step,animate);
+        }
+        $('#prev-book').onclick=e=>nudge(-1,!!e.detail);
+        $('#next-book').onclick=e=>nudge(1,!!e.detail);
+        $('.shuffle').onclick=e=>{pause();focusBook(randomBook(selected),!!e.detail)};
+        range.addEventListener('input',()=>{pause();focusBook(Number(range.value)-1,false,false)});
+        range.addEventListener('change',()=>remember(false));
+        reel.addEventListener('pointerdown',e=>{
+            if(!e.isPrimary || e.button!==0)return;
             cancelAnimationFrame(frame);
-            gesture = {x:e.clientX, y:e.clientY, id:e.pointerId, pos:position, dragging:false};
+            gesture={x:e.clientX,y:e.clientY,id:e.pointerId,pos:position,dragging:false};
         });
-        reel.addEventListener('pointermove', e => {
-            if (gesture?.id !== e.pointerId) return;
-            const dx = gesture.x-e.clientX;
-            if (!gesture.dragging) {
-                if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY-gesture.y)) return;
+        reel.addEventListener('pointermove',e=>{
+            if(gesture?.id!==e.pointerId)return;
+            const dx=gesture.x-e.clientX;
+            if(!gesture.dragging){
+                if(Math.abs(dx)<7||Math.abs(dx)<Math.abs(e.clientY-gesture.y))return;
                 reel.setPointerCapture(e.pointerId);
                 reel.classList.add('dragging');
-                gesture.dragging = true;
-                cancelAnimationFrame(frame);
+                gesture.dragging=true;
             }
-            position = gesture.pos + dx / (coverHeight * .62);
-            if (!reduce.matches) paint();
+            const v=gesture.pos+dx/(coverHeight*.40);
+            positionBook(reduce.matches?Math.round(v):v,false);
         });
-        function release(e) {
-            // Touch transfers implicit capture from the jacket to the rail during a drag.
-            if (e.type === 'lostpointercapture' && e.target !== reel) return;
-            if (gesture?.id !== e.pointerId) return;
-            const g = gesture;
-            gesture = null;
-            if (!g.dragging) {
-                if (Math.abs(delta(position-selected))>.001) focusBook(selected,true,false);
+        function release(e){
+            if(e.type==='lostpointercapture'&&e.target!==reel)return;
+            if(gesture?.id!==e.pointerId)return;
+            const g=gesture;
+            gesture=null;
+            reel.classList.remove('dragging');
+            if(!g.dragging){
+                if(Math.abs(delta(position-selected))>.001)focusBook(selected,true,false);
                 return;
             }
-            reel.classList.remove('dragging');
-            const d = position - g.pos;
-            const steps = Math.abs(d) > .16 ? Math.sign(d)*Math.max(1,Math.round(Math.abs(d))) : 0;
-            focusBook(e.type === 'pointerup' ? Math.round(g.pos)+steps : selected);
+            const d=position-g.pos;
+            const steps=Math.abs(d)>.18?Math.sign(d)*Math.max(1,Math.round(Math.abs(d))):0;
+            focusBook(Math.round(g.pos)+(e.type==='pointerup'?steps:0));
         }
-        for (const event of ['pointerup','pointercancel','lostpointercapture']) reel.addEventListener(event,release);
-        reel.addEventListener('wheel', e => {
-            if (Math.abs(e.deltaY)>=Math.abs(e.deltaX) || e.ctrlKey) return;
+        for(const event of ['pointerup','pointercancel','lostpointercapture'])reel.addEventListener(event,release);
+        window.addEventListener('pointerup',release);
+        reel.addEventListener('wheel',e=>{
+            if(Math.abs(e.deltaY)>=Math.abs(e.deltaX)||e.ctrlKey)return;
             e.preventDefault();
             clearTimeout(wheelTimer);
-            wheelTimer = setTimeout(() => { wheelBuffer = 0 },150);
-            if (!Number.isFinite(wheelBuffer)) return;
-            wheelBuffer += e.deltaX;
-            if (Math.abs(wheelBuffer)>28) {
-                pause();
-                focusBook(selected + Math.sign(wheelBuffer));
-                wheelBuffer = NaN;
+            wheelTimer=setTimeout(()=>{wheelBuffer=0},150);
+            if(!Number.isFinite(wheelBuffer))return;
+            wheelBuffer+=e.deltaX;
+            if(Math.abs(wheelBuffer)>28){
+                nudge(Math.sign(wheelBuffer),true);
+                wheelBuffer=NaN;
             }
-        }, {passive:false});
+        },{passive:false});
 
         // A fragment keeps private search terms in the browser, out of HTTP requests.
         function address(list) {
@@ -3660,7 +3880,7 @@
                 if (e.key.toLowerCase()==='k') { e.preventDefault(); find(); }
                 return;
             }
-            if (isIndex() || e.target === range) return;
+            if (isIndex() || e.target === range || e.target === tempo) return;
             if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                 e.preventDefault();
                 pause();

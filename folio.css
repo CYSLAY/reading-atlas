@@ -4,6 +4,8 @@
 @font-face{font-family:"Wix Madefor Text";src:url("fonts/wixmadefortext.woff2") format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:"Wix Madefor Display";src:url("fonts/wixmadefordisplay.woff2") format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:"Wix Madefor Display";src:url("fonts/notosanssc.woff2") format("woff2");font-weight:450 700;font-display:swap;unicode-range:U+3000-FFFF}
+/* Noto Serif SC ExtraBold, subset to spine titles and shelf numbers with vertical alternates. */
+@font-face{font-family:"Atlas Spine";src:url("fonts/notoserifsc-spine-800.woff2") format("woff2");font-weight:800;font-display:swap}
 :root{
   --edge:clamp(var(--space-lg),4vw,80px);--bar:clamp(80px,10dvh,108px);
   --head:calc(var(--bar) + env(safe-area-inset-top));--foot:calc(var(--bar) + env(safe-area-inset-bottom));
@@ -46,8 +48,8 @@ kbd{font:500 var(--text-xs)/1.5 var(--font-body);color:var(--color-muted);paddin
 .spine{width:var(--thick);transform-origin:100% 50%;transform:translateX(-100%) rotateY(-90deg);background:var(--paper);color:var(--print);display:flex;flex-direction:column;align-items:center;overflow:hidden}
 .spine:before{background:linear-gradient(90deg,#160c0566,#fff2 7%,transparent 15%,transparent 78%,#1a110923 91%,#fff2 96%,#100b0644);box-shadow:inset 0 0 0 .004em #fbedd03b,inset 0 0 .014em #19130960}
 .art{height:27%;width:100%;background-size:cover;background-position:center 32%}
-.spine strong{display:flex;align-items:center;justify-content:center;flex:1;writing-mode:vertical-rl;font:700 var(--size)/1 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.06em;white-space:nowrap}
-.spine i{font:600 .022em/1.1 Georgia;letter-spacing:.1em;border:1px solid;padding:.22em .4em;margin:0 0 1.2em}
+.spine strong{display:flex;align-items:center;justify-content:center;flex:1;writing-mode:vertical-rl;text-orientation:mixed;font-size:var(--size);font-weight:inherit;letter-spacing:.06em;white-space:nowrap}
+.spine i{font-size:.022em;font-style:normal;letter-spacing:.1em;border:1px solid;padding:.22em .4em;margin:0 0 1.2em}
 .spine:after,.cover:after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:3;background-size:100% 100%;box-shadow:inset 0 0 .021em #4c2c1555,inset 0 0 0 .002em #edd7aa80}
 .cover:after{box-shadow:inset 0 0 .031em #58370d50,inset 0 0 0 .002em #edd7aa80}
 /* Keep the print temperature continuous across the hinge. */
@@ -319,7 +321,7 @@ html:not(.js) .modal-content{--pad:var(--gutter);height:auto;overflow:visible;ma
   isolation:auto;overflow:visible;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform;
   -webkit-touch-callout:none;user-select:none}
 .volume>.spine,.volume>.cover{pointer-events:auto}
-.volume .spine{font-family:"Songti SC","Noto Serif CJK SC",serif}
+.volume .spine{font-family:"Atlas Spine","Songti SC","Noto Serif CJK SC",SimSun,serif;font-weight:800;font-synthesis:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .volume .spine strong{line-height:1.1}
 .volume .spine i{line-height:1.15}
 .volume .cover img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center;border-radius:inherit}

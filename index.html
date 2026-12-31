@@ -7,7 +7,8 @@
     <meta name="description" content="顺时做事，逆时看书。2026 年的 47 篇个人读书笔记。">
     <meta name="theme-color" content="#101219">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 36'%3E%3Cpath fill='%239daef6' d='m1 6 9-2 5 27-9 2zM13 4l9-2 5 27-9 2zM34 3l7 3-9 26-7-3z'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="folio.css?v=spines-2">
+    <link rel="preload" href="fonts/notoserifsc-spine-800.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="folio.css?v=spines-3">
 </head>
 <body>
 <script>document.documentElement.classList.add('js');</script>
@@ -3455,7 +3456,9 @@
             b.className='volume jacket j'+(i%2)+' s'+(i%4);
             setBinding(b,binding || ['706e6a','fff7e4']);
             const titleSpace=binding?.[4] ? (binding[4]-27)/110 : .55;
-            b.style.setProperty('--size',Math.min(.062,titleSpace/label.length)+'em');
+            // Lowercase Latin takes less space than upright Chinese in a vertical line.
+            const titleUnits=Array.from(label).reduce((sum,ch)=>sum+(/[a-z ']/.test(ch) ? .6 : 1),0);
+            b.style.setProperty('--size',Math.min(.062,titleSpace/titleUnits)+'em');
             b.innerHTML='<div aria-hidden="true" class="spine"><div class="art"></div><strong></strong><i></i></div><div class="cover"></div>';
             $('strong',b).textContent=label;
             $('i',b).textContent='RN '+String(i+1).padStart(2,'0');
